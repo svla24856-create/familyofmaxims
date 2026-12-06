@@ -85,10 +85,10 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <h2 class="section-title">Вход и <span>регистрация</span></h2>
   <div class="panel">
     <div class="form-grid">
-      <div class="field"><label>Имя и фамилия</label><input id="regName" autocomplete="name" placeholder="Как к тебе обращаться"></div>
+      <div class="field" id="regNameField"><label>Имя и фамилия</label><input id="regName" autocomplete="name" placeholder="Как к тебе обращаться"></div>
       <div class="field"><label>Электронная почта</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com"></div>
       <div class="field"><label>Пароль</label><input id="password" type="password" autocomplete="new-password" placeholder="Не менее 6 символов"></div>
-      <div class="field"><label>Повтор пароля (только регистрация)</label><input id="password2" type="password" placeholder="Повтори пароль"></div>
+      <div class="field" id="password2Field"><label>Повтор пароля</label><input id="password2" type="password" autocomplete="new-password" placeholder="Повтори пароль"></div>
     </div>
     <div class="actions"><button class="primary" id="registerBtn">Создать аккаунт</button><button id="loginBtn">Войти</button><button id="resetBtn">Забыли пароль?</button></div>
     <div id="authStatus" class="status"></div>
@@ -100,7 +100,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <h2 class="section-title">Личный <span>кабинет</span></h2>
   <div class="panel">
     <div id="accountContent" class="muted">Войди в аккаунт, чтобы увидеть кабинет.</div>
-    <div class="actions"><button id="verifyBtn">Отправить письмо подтверждения</button><button id="logoutBtn" class="danger">Выйти</button></div>
+    <div class="actions"><button id="verifyBtn">Отправить письмо подтверждения</button><button id="checkVerifyBtn" onclick="refreshVerifiedStatus()">Проверить подтверждение</button><button id="logoutBtn" class="danger">Выйти</button></div>
     <div id="accountStatus" class="status"></div>
   </div>
 </section>
@@ -156,7 +156,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, fetchSignInMethodsForEmail, applyActionCode } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, updateDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -187,20 +187,53 @@ window.showSection = async id => {
 function rankName(rank){return ({leader:"Глава",right_hand:"Правая рука",left_hand:"Левая рука",gold:"Золотая маска",silver:"Серебряная маска",white:"Белая маска"})[rank]||"Участник";}
 function canSee(access,rank){if(access==="all")return true;if(access==="gold")return rank==="gold"||rank==="leader"||rank==="right_hand"||rank==="left_hand";if(access==="silver")return ["gold","silver","leader","right_hand","left_hand"].includes(rank);return false;}
 function safe(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let authMode = "register";
+function setAuthMode(mode){
+  authMode=mode;
+  const registering=mode==="register";
+  $("regNameField").classList.toggle("hidden",!registering);
+  $("password2Field").classList.toggle("hidden",!registering);
+  $("registerBtn").textContent=registering?"Создать аккаунт":"Войти в кабинет";
+  $("loginBtn").classList.toggle("hidden",!registering);
+  $("authStatus").textContent=registering?"Новая почта: заполни имя и повтори пароль.":"Эта почта уже зарегистрирована. Введи пароль для входа.";
+  $("authStatus").className="status";
+}
+async function checkEmail(){
+  const email=$("email").value.trim();
+  if(!email || !email.includes("@"))return;
+  try{
+    const methods=await fetchSignInMethodsForEmail(auth,email);
+    if(methods.length)setAuthMode("login");
+    else setAuthMode("register");
+  }catch(e){/* Firebase может скрывать список аккаунтов настройкой защиты от перебора почт. */}
+}
+$("email").addEventListener("blur",checkEmail);
 $("registerBtn").onclick=async()=>{
   const name=$("regName").value.trim(),email=$("email").value.trim(),pass=$("password").value,pass2=$("password2").value;
-  if(!name||!email||!pass){status("authStatus","Заполни имя, почту и пароль.","error");return}
+  if(!email||!pass){status("authStatus","Введи электронную почту и пароль.","error");return}
+  if(authMode==="login"){
+    try{await signInWithEmailAndPassword(auth,email,pass);await window.showSection("account");status("accountStatus","Вход выполнен. Добро пожаловать в кабинет.","ok");}
+    catch(e){status("authStatus",friendlyError(e),"error")}
+    return;
+  }
+  if(!name){status("authStatus","Введи имя и фамилию.","error");return}
   if(pass.length<6||pass!==pass2){status("authStatus","Пароль должен быть не короче 6 символов, а оба пароля должны совпадать.","error");return}
   try{
     const cred=await createUserWithEmailAndPassword(auth,email,pass);
     await setDoc(doc(db,"users",cred.user.uid),{displayName:name,email:email,rank:"white",role:"member",createdAt:serverTimestamp()});
-    await sendEmailVerification(cred.user);
+    await sendEmailVerification(cred.user,{url:window.location.href.split("?")[0]+"?verified=1",handleCodeInApp:false});
     await window.showSection("home");
-    status("homeRegistrationStatus","Аккаунт создан! Письмо для подтверждения отправлено на "+email+". Проверь почту и папку «Спам».","ok");
-  }catch(e){status("authStatus",friendlyError(e),"error")}
+    status("homeRegistrationStatus","Аккаунт создан! Письмо для подтверждения отправлено на "+email+". После подтверждения вернись на сайт и обнови страницу.","ok");
+  }catch(e){
+    if(e?.code==="auth/email-already-in-use"){
+      setAuthMode("login");
+      try{await signInWithEmailAndPassword(auth,email,pass);await window.showSection("account");status("accountStatus","Аккаунт найден. Вход выполнен.","ok");}
+      catch(loginError){status("authStatus","Эта почта уже зарегистрирована. Повтор пароля скрыт. Введи правильный пароль и нажми «Войти в кабинет».","error")}
+    }else status("authStatus",friendlyError(e),"error");
+  }
 };
 $("loginBtn").onclick=async()=>{
-  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("authStatus","Вход выполнен.","ok")}
+  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);await window.showSection("account");status("accountStatus","Вход выполнен.","ok")}
   catch(e){status("authStatus",friendlyError(e),"error")}
 };
 $("resetBtn").onclick=async()=>{
@@ -208,9 +241,31 @@ $("resetBtn").onclick=async()=>{
   try{await sendPasswordResetEmail(auth,email);status("authStatus","Письмо для сброса пароля отправлено.","ok")}catch(e){status("authStatus",friendlyError(e),"error")}
 };
 $("logoutBtn").onclick=()=>signOut(auth);
-$("verifyBtn").onclick=async()=>{if(!auth.currentUser)return;try{await sendEmailVerification(auth.currentUser);status("accountStatus","Письмо подтверждения отправлено.","ok")}catch(e){status("accountStatus",friendlyError(e),"error")}};
-function friendlyError(e){const m=e?.code||"";return ({ "auth/email-already-in-use":"Эта почта уже зарегистрирована.","auth/invalid-email":"Некорректный адрес почты.","auth/weak-password":"Слишком простой пароль.","auth/invalid-credential":"Неверная почта или пароль.","auth/too-many-requests":"Слишком много попыток. Попробуй позже.","permission-denied":"Нет доступа. Проверь правила Firestore."})[m]||e.message||"Произошла ошибка.";}
+window.refreshVerifiedStatus=async function(showMessage=true){
+  const user=auth.currentUser;if(!user)return;
+  try{
+    const wasVerified=user.emailVerified;
+    await user.reload();
+    if(auth.currentUser?.emailVerified&&!wasVerified){window.location.reload();return;}
+    if(showMessage)status("accountStatus",auth.currentUser?.emailVerified?"Почта подтверждена. Кабинет обновлён.":"Пока не видим подтверждение. После нажатия на ссылку в письме нажми «Проверить подтверждение».",auth.currentUser?.emailVerified?"ok":"");
+  }catch(e){if(showMessage)status("accountStatus",friendlyError(e),"error")}
+}
+$("verifyBtn").onclick=async()=>{if(!auth.currentUser)return;try{await sendEmailVerification(auth.currentUser,{url:window.location.href.split("?")[0]+"?verified=1",handleCodeInApp:false});status("accountStatus","Письмо подтверждения отправлено. Открой ссылку из письма, затем вернись сюда.","ok")}catch(e){status("accountStatus",friendlyError(e),"error")}};
+// При возврате из почты обновляем Firebase-профиль, потому что подтверждение могло быть сделано на другом устройстве.
+window.addEventListener("focus",()=>window.refreshVerifiedStatus(false));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.refreshVerifiedStatus(false)});
+// Обрабатываем ссылки Firebase, если action-код направлен прямо на этот сайт.
+(async()=>{
+  const params=new URLSearchParams(window.location.search);
+  const mode=params.get("mode"),code=params.get("oobCode");
+  if(mode==="verifyEmail"&&code){
+    try{await applyActionCode(auth,code);history.replaceState({},document.title,window.location.pathname+"?verified=1");status("accountStatus","Электронная почта успешно подтверждена. Войди в аккаунт, если сайт открыт на другом устройстве.","ok");if(auth.currentUser){await auth.currentUser.reload();await window.showSection("account");}}
+    catch(e){status("authStatus","Не удалось подтвердить ссылку: "+friendlyError(e),"error")}
+  }
+})();
+function friendlyError(e){const m=e?.code||"";const message=String(e?.message||"");if(/client is offline|unavailable|network.*(error|failed)|failed to get document/i.test(message))return "Нет соединения с базой данных Firebase. Проверь интернет и попробуй ещё раз.";return ({ "auth/email-already-in-use":"Эта почта уже зарегистрирована.","auth/invalid-email":"Некорректный адрес почты.","auth/weak-password":"Слишком простой пароль.","auth/invalid-credential":"Неверная почта или пароль.","auth/too-many-requests":"Слишком много попыток. Попробуй позже.","permission-denied":"Нет доступа. Проверь правила Firestore."})[m]||message||"Произошла ошибка.";}
 onAuthStateChanged(auth,async user=>{
+  if(user && new URLSearchParams(window.location.search).get("verified")==="1"){try{await user.reload()}catch(e){}}
   currentProfile=null;
   $("adminNav").classList.add("hidden");
   if(!user){
@@ -237,7 +292,30 @@ onAuthStateChanged(auth,async user=>{
     }
     $("accountContent").innerHTML=`<div class="row"><div><h3>${safe(currentProfile.displayName||"Участник")}</h3><p class="muted">${safe(user.email)}</p></div><span class="pill">${safe(rankName(currentProfile.rank))}</span></div><p class="muted">Статус почты: <b class="${user.emailVerified?"gold":""}">${user.emailVerified?"подтверждена":"не подтверждена"}</b></p><p class="muted">Ранг назначается администрацией сообщества.</p>`;
     if(currentProfile.role==="admin")$("adminNav").classList.remove("hidden");
-  }catch(e){$("accountContent").textContent="Не удалось загрузить профиль: "+friendlyError(e)}
+  }catch(e){
+    // Если Firestore временно недоступен, не блокируем весь кабинет.
+    // Показываем базовые данные из Firebase Authentication и даём повторить загрузку.
+    currentProfile={
+      displayName:user.displayName||user.email?.split("@")[0]||"Участник",
+      email:user.email||"",
+      rank:"white",
+      role:user.email?.toLowerCase()===ADMIN_EMAIL?"admin":"member"
+    };
+    if(user.emailVerified){
+      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку, когда соединение с базой восстановится.";
+      $("joinForm").classList.remove("hidden");
+      $("applicationName").value=currentProfile.displayName;
+    }else{
+      $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
+      $("joinForm").classList.add("hidden");
+    }
+    $("accountContent").innerHTML=`<div class="row"><div><h3>${safe(currentProfile.displayName)}</h3><p class="muted">${safe(user.email||"")}</p></div><span class="pill">${safe(rankName(currentProfile.rank))}</span></div><p class="muted">Статус почты: <b class="${user.emailVerified?"gold":""}">${user.emailVerified?"подтверждена":"не подтверждена"}</b></p><div class="status error">Не удалось связаться с базой данных: ${safe(friendlyError(e))}</div><p class="muted small">Основные данные аккаунта показаны из системы входа. Ранг и остальные сведения загрузятся после восстановления соединения.</p><button class="secondary" onclick="location.reload()">Повторить загрузку профиля</button>`;
+    if(currentProfile.role==="admin")$("adminNav").classList.remove("hidden");
+  }
+});
+// Если соединение восстановилось после ошибки Firestore, повторно загружаем профиль.
+window.addEventListener("online",()=>{
+  if(auth.currentUser) location.reload();
 });
 async function loadMeetings(){
   const box=$("meetingList");if(!auth.currentUser){box.textContent="Сначала войди в аккаунт.";return}
