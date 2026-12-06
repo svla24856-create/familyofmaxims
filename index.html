@@ -20,7 +20,8 @@ main{max-width:1120px;margin:auto;padding:34px 20px 70px}
 h1{font-size:clamp(38px,7vw,76px);line-height:.98;margin:16px 0;color:#f4f0e8;letter-spacing:1px}
 h1 span{color:var(--gold2)}.lead{color:var(--muted);font-size:17px;line-height:1.7;max-width:620px}
 .emblem{width:min(260px,70vw);aspect-ratio:1;margin:auto;border:1px solid #745b29;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#2a210f,#100e0a 65%,#080808);box-shadow:0 0 70px #b88d3422,inset 0 0 40px #b88d3422}
-.mask{font-size:104px;filter:drop-shadow(0 0 18px #d6ad4b55)}
+.mask{display:flex;align-items:center;justify-content:center;font-family:Georgia,'Times New Roman',serif;font-size:104px;font-weight:900;letter-spacing:-17px;line-height:1;color:var(--gold2);text-shadow:0 0 12px #d6ad4b66,0 0 34px #d6ad4b33;transform:translateX(-7px)}
+.mask span:first-child{position:relative;z-index:1}.mask span:last-child{position:relative;z-index:2;margin-left:-5px;color:#f2dfaa;font-style:italic}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:24px 0}
 .card{background:linear-gradient(145deg,#191919,#101010);border:1px solid var(--line);border-radius:13px;padding:20px}
 .card h3{margin:0 0 10px;color:var(--gold2)}.muted{color:var(--muted)}.section{margin-top:44px}.section-title{font-size:25px;margin:0 0 16px}.section-title span{color:var(--gold2)}
@@ -48,6 +49,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
     <button onclick="showSection('auth')">Вход</button>
     <button onclick="showSection('account')">Кабинет</button>
     <button onclick="showSection('meetings')">Собрания</button>
+    <button onclick="showSection('tasks')">Задания</button>
     <button id="adminNav" class="hidden" onclick="showSection('admin')">Управление</button>
   </nav>
 </div></header>
@@ -57,7 +59,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
     <div><div class="eyebrow">ЗАКРЫТОЕ СООБЩЕСТВО</div><h1>FAMIGLIA<br><span>MAXIMOV</span></h1>
     <p class="lead">Сообщество, основанное на уважении, ответственности и взаимной поддержке. Здесь важны доверие, честность и вклад каждого участника.</p>
     <div class="actions"><button class="primary" onclick="showSection('auth')">Войти / зарегистрироваться</button><button onclick="showSection('meetings')">Объявления</button></div></div>
-    <div class="emblem" aria-label="Эмблема сообщества"><div class="mask">♛</div></div>
+    <div class="emblem" aria-label="Логотип MX"><div class="mask"><span>M</span><span>X</span></div></div>
   </div>
   <div class="grid">
     <div class="card"><h3>Уважение</h3><p class="muted">Относимся друг к другу достойно и без давления.</p></div>
@@ -65,6 +67,18 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
     <div class="card"><h3>Единство</h3><p class="muted">Поддерживаем участников и решаем вопросы мирно.</p></div>
   </div>
   <div class="notice">Участие добровольное. Сообщество не является охранной службой и не предоставляет силовые услуги.</div>
+  <div id="homeRegistrationStatus" class="status"></div>
+  <div class="section panel">
+    <h2 class="section-title">Заявка на <span>вступление</span></h2>
+    <p class="muted">Отправить заявку могут только зарегистрированные участники с подтверждённой электронной почтой.</p>
+    <div id="joinGate" class="notice">Чтобы подать заявку, сначала войди в аккаунт.</div>
+    <div id="joinForm" class="hidden">
+      <div class="field"><label>Имя и фамилия</label><input id="applicationName" placeholder="Как к тебе обращаться"></div>
+      <div class="field"><label>Почему ты хочешь вступить?</label><textarea id="applicationMessage" placeholder="Коротко расскажи о себе и почему хочешь присоединиться"></textarea></div>
+      <button class="primary" id="submitApplicationBtn">Отправить заявку</button>
+    </div>
+    <div id="applicationStatus" class="status"></div>
+  </div>
 </section>
 
 <section id="auth" class="page hidden">
@@ -96,6 +110,14 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <div class="panel"><p class="muted">Здесь отображаются объявления, доступные твоему рангу. Для просмотра требуется подтверждённый аккаунт.</p><div id="meetingList" class="muted">Войди в аккаунт, чтобы увидеть доступные объявления.</div></div>
 </section>
 
+<section id="tasks" class="page hidden">
+  <h2 class="section-title">Общие <span>задания</span></h2>
+  <div class="panel">
+    <p class="muted">Голосуй в опросах и отмечай свой вклад в общие цели. Для участия нужен зарегистрированный аккаунт с подтверждённой почтой.</p>
+    <div id="taskList" class="muted">Войди в аккаунт, чтобы увидеть задания.</div>
+  </div>
+</section>
+
 <section id="admin" class="page hidden">
   <h2 class="section-title">Панель <span>управления</span></h2>
   <div class="panel">
@@ -108,6 +130,24 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
     <div class="field"><label>Место и подробности</label><textarea id="meetingBody" placeholder="Укажи место, время и важную информацию"></textarea></div>
     <button class="primary" id="createMeetingBtn">Опубликовать</button><div id="adminStatus" class="status"></div>
   </div>
+  <div class="panel">
+    <h3 class="gold">Создать задание</h3>
+    <div class="field"><label>Название</label><input id="taskTitle" placeholder="Например: Посадить деревья"></div>
+    <div class="field"><label>Описание</label><textarea id="taskDescription" placeholder="Что нужно сделать и какие правила участия"></textarea></div>
+    <div class="form-grid">
+      <div class="field"><label>Тип задания</label><select id="taskType"><option value="counter">Счётчик общей цели</option><option value="poll">Опрос</option></select></div>
+      <div class="field"><label>Срок выполнения</label><input id="taskDeadline" type="date"></div>
+    </div>
+    <div id="counterFields" class="form-grid">
+      <div class="field"><label>Цель (например, 10 деревьев)</label><input id="taskGoal" type="number" min="1" step="1" placeholder="10"></div>
+      <div class="field"><label>Единица измерения</label><input id="taskUnit" maxlength="30" placeholder="деревьев, книг, кг мусора"></div>
+    </div>
+    <div id="pollFields" class="hidden">
+      <div class="field"><label>Варианты опроса (каждый с новой строки)</label><textarea id="pollOptions" placeholder="Вариант 1&#10;Вариант 2&#10;Вариант 3"></textarea></div>
+    </div>
+    <button class="primary" id="createTaskBtn">Опубликовать задание</button>
+    <div id="taskAdminStatus" class="status"></div>
+  </div>
   <div class="panel"><h3 class="gold">Участники</h3><p class="muted small">Назначай ранги только тем, кому действительно доверяешь. Не публикуй личные данные участников.</p><div id="userList">Загрузка…</div></div>
   <div class="panel"><h3 class="gold">Заявки на вступление</h3><div id="applicationList">Загрузка…</div></div>
 </section>
@@ -117,7 +157,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, updateDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDY7leepjVgVCgVpjwnZC81N3flvBvCTUg",
@@ -131,6 +171,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const ADMIN_EMAIL = "fnafboris@gmail.com";
 let currentProfile = null;
 
 const $ = id => document.getElementById(id);
@@ -139,6 +180,7 @@ window.showSection = async id => {
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   $(id)?.classList.remove("hidden");
   if(id==="meetings") await loadMeetings();
+  if(id==="tasks") await loadTasks();
   if(id==="admin" && currentProfile?.role==="admin") await loadAdminData();
   window.scrollTo({top:0,behavior:"smooth"});
 };
@@ -153,7 +195,8 @@ $("registerBtn").onclick=async()=>{
     const cred=await createUserWithEmailAndPassword(auth,email,pass);
     await setDoc(doc(db,"users",cred.user.uid),{displayName:name,email:email,rank:"white",role:"member",createdAt:serverTimestamp()});
     await sendEmailVerification(cred.user);
-    status("authStatus","Аккаунт создан. Мы отправили письмо подтверждения на "+email+". Подтверди адрес и затем войди.","ok");
+    await window.showSection("home");
+    status("homeRegistrationStatus","Аккаунт создан! Письмо для подтверждения отправлено на "+email+". Проверь почту и папку «Спам».","ok");
   }catch(e){status("authStatus",friendlyError(e),"error")}
 };
 $("loginBtn").onclick=async()=>{
@@ -170,7 +213,12 @@ function friendlyError(e){const m=e?.code||"";return ({ "auth/email-already-in-u
 onAuthStateChanged(auth,async user=>{
   currentProfile=null;
   $("adminNav").classList.add("hidden");
-  if(!user){$("accountContent").textContent="Войди в аккаунт, чтобы увидеть кабинет.";return}
+  if(!user){
+    $("accountContent").textContent="Войди в аккаунт, чтобы увидеть кабинет.";
+    $("joinGate").innerHTML='Чтобы подать заявку, <b>зарегистрируйся или войди</b>. <button onclick="showSection(\'auth\')">Перейти к регистрации</button>';
+    $("joinForm").classList.add("hidden");
+    return;
+  }
   try{
     let snap=await getDoc(doc(db,"users",user.uid));
     if(!snap.exists()){
@@ -178,6 +226,15 @@ onAuthStateChanged(auth,async user=>{
       snap=await getDoc(doc(db,"users",user.uid));
     }
     currentProfile=snap.data();
+    if(user.email?.toLowerCase()===ADMIN_EMAIL) currentProfile.role="admin";
+    if(user.emailVerified){
+      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку.";
+      $("joinForm").classList.remove("hidden");
+      $("applicationName").value=currentProfile.displayName||"";
+    } else {
+      $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
+      $("joinForm").classList.add("hidden");
+    }
     $("accountContent").innerHTML=`<div class="row"><div><h3>${safe(currentProfile.displayName||"Участник")}</h3><p class="muted">${safe(user.email)}</p></div><span class="pill">${safe(rankName(currentProfile.rank))}</span></div><p class="muted">Статус почты: <b class="${user.emailVerified?"gold":""}">${user.emailVerified?"подтверждена":"не подтверждена"}</b></p><p class="muted">Ранг назначается администрацией сообщества.</p>`;
     if(currentProfile.role==="admin")$("adminNav").classList.remove("hidden");
   }catch(e){$("accountContent").textContent="Не удалось загрузить профиль: "+friendlyError(e)}
@@ -192,6 +249,19 @@ async function loadMeetings(){
     box.innerHTML=items.length?items.map(m=>`<div class="item"><div class="row"><h3>${safe(m.title)}</h3><span class="pill">${m.access==="all"?"Все":m.access==="gold"?"Золотые":"Золотые и серебряные"}</span></div><p>${safe(m.body||"")}</p><p class="small gold">${safe(m.dateText||"Дата не указана")}</p></div>`).join(""):"Пока нет объявлений для твоего ранга.";
   }catch(e){box.textContent="Не удалось загрузить объявления: "+friendlyError(e)}
 }
+$("submitApplicationBtn").onclick=async()=>{
+  const user=auth.currentUser;
+  if(!user){status("applicationStatus","Сначала зарегистрируйся или войди в аккаунт.","error");showSection("auth");return}
+  await user.reload();
+  if(!user.emailVerified){status("applicationStatus","Подтверди электронную почту перед отправкой заявки.","error");return}
+  const name=$("applicationName").value.trim(),message=$("applicationMessage").value.trim();
+  if(!name||!message){status("applicationStatus","Заполни имя и кратко расскажи о себе.","error");return}
+  try{
+    await addDoc(collection(db,"applications"),{uid:user.uid,name,email:user.email,message,createdAt:serverTimestamp()});
+    $("applicationMessage").value="";
+    status("applicationStatus","Заявка отправлена. Администрация сможет её рассмотреть.","ok");
+  }catch(e){status("applicationStatus",friendlyError(e),"error")}
+};
 $("createMeetingBtn").onclick=async()=>{
   if(currentProfile?.role!=="admin"){status("adminStatus","Недостаточно прав.","error");return}
   const title=$("meetingTitle").value.trim(),body=$("meetingBody").value.trim(),date=$("meetingDate").value,access=$("meetingAccess").value;
@@ -199,6 +269,101 @@ $("createMeetingBtn").onclick=async()=>{
   try{await addDoc(collection(db,"meetings"),{title,body,dateText:date?new Date(date).toLocaleString("ru-RU"):"Дата не указана",access,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});$("meetingTitle").value="";$("meetingBody").value="";status("adminStatus","Объявление опубликовано.","ok")}
   catch(e){status("adminStatus",friendlyError(e),"error")}
 };
+$("taskType").onchange=()=>{
+  const isCounter=$("taskType").value==="counter";
+  $("counterFields").classList.toggle("hidden",!isCounter);
+  $("pollFields").classList.toggle("hidden",isCounter);
+};
+$("createTaskBtn").onclick=async()=>{
+  if(currentProfile?.role!=="admin"){status("taskAdminStatus","Недостаточно прав.","error");return}
+  const title=$("taskTitle").value.trim(),description=$("taskDescription").value.trim();
+  const type=$("taskType").value,deadline=$("taskDeadline").value;
+  if(!title||!description||!deadline){status("taskAdminStatus","Заполни название, описание и срок.","error");return}
+  const data={title,description,type,deadline,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),active:true};
+  if(type==="counter"){
+    const goal=Number($("taskGoal").value),unit=$("taskUnit").value.trim();
+    if(!Number.isInteger(goal)||goal<1||!unit){status("taskAdminStatus","Укажи целое число цели и единицу измерения.","error");return}
+    data.goal=goal;data.unit=unit;data.total=0;
+  }else{
+    const options=$("pollOptions").value.split("\\n").map(x=>x.trim()).filter(Boolean);
+    if(options.length<2||options.length>8||new Set(options).size!==options.length){status("taskAdminStatus","Для опроса нужно от 2 до 8 разных вариантов.","error");return}
+    data.options=options;data.voteCounts=options.map(()=>0);
+  }
+  try{await addDoc(collection(db,"tasks"),data);$("taskTitle").value="";$("taskDescription").value="";status("taskAdminStatus","Задание опубликовано.","ok");await loadTasks()}
+  catch(e){status("taskAdminStatus",friendlyError(e),"error")}
+};
+async function loadTasks(){
+  const box=$("taskList");
+  if(!auth.currentUser){box.textContent="Сначала войди в аккаунт.";return}
+  await auth.currentUser.reload();
+  if(!auth.currentUser.emailVerified){box.textContent="Подтверди почту, чтобы участвовать в заданиях.";return}
+  try{
+    const snap=await getDocs(query(collection(db,"tasks"),orderBy("createdAt","desc")));
+    if(!snap.size){box.textContent="Пока заданий нет.";return}
+    const user=auth.currentUser;
+    const cards=[];
+    for(const d of snap.docs){
+      const t=d.data(),id=d.id;
+      const deadline=t.deadline?new Date(t.deadline+"T23:59:59"):null;
+      const expired=deadline && deadline.getTime()<Date.now();
+      const myRef=doc(db,"tasks",id,"responses",user.uid);
+      const mySnap=await getDoc(myRef);
+      const myResponse=mySnap.exists()?mySnap.data():null;
+      let inner="";
+      if(t.type==="counter"){
+        const total=Number(t.total)||0,goal=Number(t.goal)||1;
+        const pct=Math.min(100,Math.round(total/goal*100));
+        inner=`<div class="row"><b class="gold">${total} / ${goal} ${safe(t.unit||"")}</b><span class="muted small">Осталось: ${Math.max(0,goal-total)} ${safe(t.unit||"")}</span></div>
+          <div style="height:9px;background:#302a1d;border-radius:10px;overflow:hidden;margin:12px 0"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#a77d2c,#e4c574)"></div></div>
+          ${myResponse?`<p class="muted small">Твой вклад уже учтён: ${Number(myResponse.amount)||0} ${safe(t.unit||"")}</p>`:`<div class="row"><label style="margin:0">Сколько ты сделал(а)?</label><input style="max-width:110px" id="amount-${id}" type="number" min="1" max="${goal}" step="1" value="1" ${expired?"disabled":""}></div><button data-contribute="${id}" ${expired?"disabled":""}>Добавить вклад</button>`}`;
+      }else{
+        inner=myResponse?`<p class="gold">Твой голос учтён: ${safe(t.options?.[myResponse.choice]||"")}</p>`:(t.options||[]).map((o,i)=>`<button class="poll-choice" data-poll="${id}" data-choice="${i}" ${expired?"disabled":""}>${safe(o)} · ${Number(t.voteCounts?.[i])||0} голосов</button>`).join(" ");
+        if(myResponse) inner+=`<p class="muted small">Результаты: ${(t.options||[]).map((o,i)=>safe(o)+": "+(Number(t.voteCounts?.[i])||0)).join(" · ")}</p>`;
+      }
+      cards.push(`<div class="item"><div class="row"><h3>${safe(t.title||"Задание")}</h3><span class="pill">${t.type==="poll"?"Опрос":"Счётчик"}</span></div><p>${safe(t.description||"")}</p><p class="small gold">Срок: ${safe(t.deadline||"не указан")} ${expired?" · Срок истёк":""}</p>${inner}</div>`);
+    }
+    box.innerHTML=cards.join("");
+    box.querySelectorAll("[data-poll]").forEach(btn=>btn.onclick=()=>castVote(btn.dataset.poll,Number(btn.dataset.choice)));
+    box.querySelectorAll("[data-contribute]").forEach(btn=>btn.onclick=()=>addContribution(btn.dataset.contribute));
+  }catch(e){box.textContent="Не удалось загрузить задания: "+friendlyError(e)}
+}
+async function castVote(taskId,choice){
+  const user=auth.currentUser;if(!user)return;
+  try{
+    await runTransaction(db,async tx=>{
+      const taskRef=doc(db,"tasks",taskId),responseRef=doc(db,"tasks",taskId,"responses",user.uid);
+      const [taskSnap,responseSnap]=await Promise.all([tx.get(taskRef),tx.get(responseRef)]);
+      if(!taskSnap.exists()||responseSnap.exists())throw new Error("Ты уже голосовал(а), либо опрос недоступен.");
+      const t=taskSnap.data();if(t.type!=="poll"||!t.active||!Array.isArray(t.options)||choice<0||choice>=t.options.length)throw new Error("Опрос закрыт или вариант недоступен.");
+      if(t.deadline&&new Date(t.deadline+"T23:59:59").getTime()<Date.now())throw new Error("Срок опроса истёк.");
+      const counts=[...(t.voteCounts||[])];counts[choice]=(Number(counts[choice])||0)+1;
+      tx.update(taskRef,{voteCounts:counts});
+      tx.set(responseRef,{uid:user.uid,choice,createdAt:serverTimestamp()});
+    });
+    await loadTasks();
+  }catch(e){status("taskAdminStatus",friendlyError(e),"error");alert(friendlyError(e))}
+}
+async function addContribution(taskId){
+  const user=auth.currentUser;if(!user)return;
+  const amount=Number($("amount-"+taskId)?.value);
+  if(!Number.isInteger(amount)||amount<1){alert("Введи целое число больше нуля.");return}
+  try{
+    await runTransaction(db,async tx=>{
+      const taskRef=doc(db,"tasks",taskId),responseRef=doc(db,"tasks",taskId,"responses",user.uid);
+      const [taskSnap,responseSnap]=await Promise.all([tx.get(taskRef),tx.get(responseRef)]);
+      if(!taskSnap.exists()||responseSnap.exists())throw new Error("Твой вклад уже учтён или задание недоступно.");
+      const t=taskSnap.data();
+      if(t.type!=="counter"||!t.active)throw new Error("Это задание закрыто.");
+      if(t.deadline&&new Date(t.deadline+"T23:59:59").getTime()<Date.now())throw new Error("Срок задания истёк.");
+      if(amount>t.goal)throw new Error("Вклад не может быть больше общей цели.");
+      const next=(Number(t.total)||0)+amount;
+      if(next>t.goal)throw new Error("Этот вклад превысит общую цель. Укажи меньшее количество.");
+      tx.update(taskRef,{total:increment(amount)});
+      tx.set(responseRef,{uid:user.uid,amount,createdAt:serverTimestamp()});
+    });
+    await loadTasks();
+  }catch(e){alert(friendlyError(e))}
+}
 async function loadAdminData(){
   if(currentProfile?.role!=="admin")return;
   try{
