@@ -451,24 +451,32 @@ async function castVote(taskId,choice){
 }
 async function addContribution(taskId){
   const user=auth.currentUser;if(!user)return;
-  const amount=Number($("amount-"+taskId)?.value);
+  const input=$("amount-"+taskId);
+  const button=document.querySelector(`[data-contribute="${taskId}"]`);
+  const amount=Number(input?.value);
   if(!Number.isInteger(amount)||amount<1){alert("Введи целое число больше нуля.");return}
+  if(button)button.disabled=true;
   try{
     await runTransaction(db,async tx=>{
-      const taskRef=doc(db,"tasks",taskId),responseRef=doc(db,"tasks",taskId,"responses",user.uid);
+      const taskRef=doc(db,"tasks",taskId);
+      const responseRef=doc(db,"tasks",taskId,"responses",user.uid);
       const [taskSnap,responseSnap]=await Promise.all([tx.get(taskRef),tx.get(responseRef)]);
-      if(!taskSnap.exists()||responseSnap.exists())throw new Error("Твой вклад уже учтён или задание недоступно.");
+      if(!taskSnap.exists())throw new Error("Задание не найдено.");
+      if(responseSnap.exists())throw new Error("Ты уже внёс вклад в это задание. Повторный вклад запрещён.");
       const t=taskSnap.data();
       if(t.type!=="counter"||!t.active)throw new Error("Это задание закрыто.");
       if(t.deadline&&new Date(t.deadline+"T23:59:59").getTime()<Date.now())throw new Error("Срок задания истёк.");
-      if(amount>t.goal)throw new Error("Вклад не может быть больше общей цели.");
-      const next=(Number(t.total)||0)+amount;
-      if(next>t.goal)throw new Error("Этот вклад превысит общую цель. Укажи меньшее количество.");
+      const remaining=Math.max(0,Number(t.goal||0)-Number(t.total||0));
+      if(amount>remaining)throw new Error(`Можно внести не больше ${remaining} ${t.unit||""}.`);
       tx.update(taskRef,{total:increment(amount)});
       tx.set(responseRef,{uid:user.uid,amount,createdAt:serverTimestamp()});
     });
     await loadTasks();
-  }catch(e){alert(friendlyError(e))}
+  }catch(e){
+    if(button)button.disabled=false;
+    alert(friendlyError(e));
+    await loadTasks();
+  }
 }
 async function loadAdminData(){
   if(currentProfile?.role!=="admin")return;
@@ -477,21 +485,22 @@ async function loadAdminData(){
     $("userList").innerHTML=users.docs.map(d=>{const u=d.data();return `<div class="item"><div class="row"><div><b>${safe(u.displayName||"Участник")}</b><div class="muted small">${safe(u.email||"")}</div></div><div><select data-rank="${d.id}">${["white","silver","gold","right_hand","left_hand","leader"].map(r=>`<option value="${r}" ${u.rank===r?"selected":""}>${rankName(r)}</option>`).join("")}</select><button data-save="${d.id}">Сохранить</button></div></div></div>`}).join("")||"Участников пока нет.";
     $("userList").querySelectorAll("[data-save]").forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.save;const rank=$("userList").querySelector(`[data-rank="${uid}"]`).value;try{await updateDoc(doc(db,"users",uid),{rank});status("adminStatus","Ранг обновлён.","ok");}catch(e){status("adminStatus",friendlyError(e),"error")}});
     const apps=await getDocs(query(collection(db,"applications"),orderBy("createdAt","desc")));
-    $("applicationList").innerHTML=apps.docs.map(d=>{
+    const pendingApps=apps.docs.filter(d=>{
+      const state=d.data().status||"pending";
+      return state==="pending";
+    });
+    $("applicationList").innerHTML=pendingApps.map(d=>{
       const a=d.data();
-      const state=a.status||"pending";
-      const stateLabel=state==="approved"?"Принята":state==="rejected"?"Отклонена":"Ожидает решения";
-      const stateClass=state==="approved"?"ok":state==="rejected"?"error":"";
       return `<div class="item">
-        <div class="row"><b>${safe(a.name||"Без имени")}</b><span class="pill">${stateLabel}</span></div>
+        <div class="row"><b>${safe(a.name||"Без имени")}</b><span class="pill">Ожидает решения</span></div>
         <p>${safe(a.message||"")}</p>
         <span class="muted small">${safe(a.email||"")}</span>
         <div class="actions">
-          <button class="primary" data-application-action="approved" data-application-id="${d.id}" ${state==="approved"?"disabled":""}>Принять</button>
-          <button class="danger" data-application-action="rejected" data-application-id="${d.id}" ${state==="rejected"?"disabled":""}>Отклонить</button>
+          <button class="primary" data-application-action="approved" data-application-id="${d.id}">Принять</button>
+          <button class="danger" data-application-action="rejected" data-application-id="${d.id}">Отклонить</button>
         </div>
       </div>`;
-    }).join("")||"Новых заявок нет.";
+    }).join("")||"Нет заявок, ожидающих решения.";
 
     $("applicationList").querySelectorAll("[data-application-action]").forEach(btn=>{
       btn.onclick=async()=>{
