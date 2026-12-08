@@ -46,7 +46,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <div class="brand">FAMIGLIA MAXIMOV<small>DISCIPLINE · RESPECT · UNITY</small></div>
   <nav>
     <button onclick="showSection('home')">Главная</button>
-    <button id="authNav" onclick="showSection('auth')">Вход</button>
+    <button onclick="showSection('auth')">Вход</button>
     <button onclick="showSection('account')">Кабинет</button>
     <button onclick="showSection('meetings')">Собрания</button>
     <button onclick="showSection('tasks')">Задания</button>
@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <div class="hero">
     <div><div class="eyebrow">ЗАКРЫТОЕ СООБЩЕСТВО</div><h1>FAMIGLIA<br><span>MAXIMOV</span></h1>
     <p class="lead">Сообщество, основанное на уважении, ответственности и взаимной поддержке. Здесь важны доверие, честность и вклад каждого участника.</p>
-    <div class="actions" id="homeActions"><button class="primary" onclick="showSection('auth')">Войти / зарегистрироваться</button><button onclick="showSection('meetings')">Объявления</button></div></div>
+    <div class="actions"><button class="primary" onclick="showSection('auth')">Войти / зарегистрироваться</button><button onclick="showSection('meetings')">Объявления</button></div></div>
     <div class="emblem" aria-label="Логотип MX"><div class="mask"><span>M</span><span>X</span></div></div>
   </div>
   <div class="grid">
@@ -157,7 +157,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, fetchSignInMethodsForEmail, applyActionCode } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, updateDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, updateDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDY7leepjVgVCgVpjwnZC81N3flvBvCTUg",
@@ -264,37 +264,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.ref
   }
 })();
 function friendlyError(e){const m=e?.code||"";const message=String(e?.message||"");if(/client is offline|unavailable|network.*(error|failed)|failed to get document/i.test(message))return "Нет соединения с базой данных Firebase. Проверь интернет и попробуй ещё раз.";return ({ "auth/email-already-in-use":"Эта почта уже зарегистрирована.","auth/invalid-email":"Некорректный адрес почты.","auth/weak-password":"Слишком простой пароль.","auth/invalid-credential":"Неверная почта или пароль.","auth/too-many-requests":"Слишком много попыток. Попробуй позже.","permission-denied":"Нет доступа. Проверь правила Firestore."})[m]||message||"Произошла ошибка.";}
-async function showApplicationState(uid){
-  try{
-    const mine = await getDocs(query(collection(db,"applications"),where("uid","==",uid)));
-    $("joinForm").classList.add("hidden");
-    if(mine.empty){
-      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку.";
-      $("joinForm").classList.remove("hidden");
-      return false;
-    }
-    const application = mine.docs[0].data();
-    const state = application.status || "pending";
-    const message = state==="approved"
-      ? "Твоя заявка принята администрацией."
-      : state==="rejected"
-        ? "Твоя заявка отклонена администрацией."
-        : "Заявка уже отправлена. Ожидай решения администрации.";
-    $("joinGate").textContent=message;
-    return true;
-  }catch(e){
-    $("joinGate").textContent="Не удалось проверить предыдущую заявку. Проверь соединение и попробуй обновить страницу.";
-    $("joinForm").classList.add("hidden");
-    return true;
-  }
-}
-
 onAuthStateChanged(auth,async user=>{
   if(user && new URLSearchParams(window.location.search).get("verified")==="1"){try{await user.reload()}catch(e){}}
   currentProfile=null;
   $("adminNav").classList.add("hidden");
-  if($("authNav")) $("authNav").classList.toggle("hidden",!!user);
-  if($("homeActions")) $("homeActions").classList.toggle("hidden",!!user);
   if(!user){
     $("accountContent").textContent="Войди в аккаунт, чтобы увидеть кабинет.";
     $("joinGate").innerHTML='Чтобы подать заявку, <b>зарегистрируйся или войди</b>. <button onclick="showSection(\'auth\')">Перейти к регистрации</button>';
@@ -310,8 +283,9 @@ onAuthStateChanged(auth,async user=>{
     currentProfile=snap.data();
     if(user.email?.toLowerCase()===ADMIN_EMAIL) currentProfile.role="admin";
     if(user.emailVerified){
+      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку.";
+      $("joinForm").classList.remove("hidden");
       $("applicationName").value=currentProfile.displayName||"";
-      await showApplicationState(user.uid);
     } else {
       $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
       $("joinForm").classList.add("hidden");
@@ -328,9 +302,9 @@ onAuthStateChanged(auth,async user=>{
       role:user.email?.toLowerCase()===ADMIN_EMAIL?"admin":"member"
     };
     if(user.emailVerified){
+      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку, когда соединение с базой восстановится.";
+      $("joinForm").classList.remove("hidden");
       $("applicationName").value=currentProfile.displayName;
-      $("joinGate").textContent="Нет соединения с базой данных. Заявку пока проверить нельзя.";
-      $("joinForm").classList.add("hidden");
     }else{
       $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
       $("joinForm").classList.add("hidden");
@@ -361,11 +335,9 @@ $("submitApplicationBtn").onclick=async()=>{
   const name=$("applicationName").value.trim(),message=$("applicationMessage").value.trim();
   if(!name||!message){status("applicationStatus","Заполни имя и кратко расскажи о себе.","error");return}
   try{
-    await addDoc(collection(db,"applications"),{uid:user.uid,name,email:user.email,message,status:"pending",createdAt:serverTimestamp()});
+    await addDoc(collection(db,"applications"),{uid:user.uid,name,email:user.email,message,createdAt:serverTimestamp()});
     $("applicationMessage").value="";
-    $("joinForm").classList.add("hidden");
-    $("joinGate").textContent="Заявка уже отправлена. Ожидай решения администрации.";
-    status("applicationStatus","Заявка успешно отправлена.","ok");
+    status("applicationStatus","Заявка отправлена. Администрация сможет её рассмотреть.","ok");
   }catch(e){status("applicationStatus",friendlyError(e),"error")}
 };
 $("createMeetingBtn").onclick=async()=>{
@@ -451,32 +423,24 @@ async function castVote(taskId,choice){
 }
 async function addContribution(taskId){
   const user=auth.currentUser;if(!user)return;
-  const input=$("amount-"+taskId);
-  const button=document.querySelector(`[data-contribute="${taskId}"]`);
-  const amount=Number(input?.value);
+  const amount=Number($("amount-"+taskId)?.value);
   if(!Number.isInteger(amount)||amount<1){alert("Введи целое число больше нуля.");return}
-  if(button)button.disabled=true;
   try{
     await runTransaction(db,async tx=>{
-      const taskRef=doc(db,"tasks",taskId);
-      const responseRef=doc(db,"tasks",taskId,"responses",user.uid);
+      const taskRef=doc(db,"tasks",taskId),responseRef=doc(db,"tasks",taskId,"responses",user.uid);
       const [taskSnap,responseSnap]=await Promise.all([tx.get(taskRef),tx.get(responseRef)]);
-      if(!taskSnap.exists())throw new Error("Задание не найдено.");
-      if(responseSnap.exists())throw new Error("Ты уже внёс вклад в это задание. Повторный вклад запрещён.");
+      if(!taskSnap.exists()||responseSnap.exists())throw new Error("Твой вклад уже учтён или задание недоступно.");
       const t=taskSnap.data();
       if(t.type!=="counter"||!t.active)throw new Error("Это задание закрыто.");
       if(t.deadline&&new Date(t.deadline+"T23:59:59").getTime()<Date.now())throw new Error("Срок задания истёк.");
-      const remaining=Math.max(0,Number(t.goal||0)-Number(t.total||0));
-      if(amount>remaining)throw new Error(`Можно внести не больше ${remaining} ${t.unit||""}.`);
+      if(amount>t.goal)throw new Error("Вклад не может быть больше общей цели.");
+      const next=(Number(t.total)||0)+amount;
+      if(next>t.goal)throw new Error("Этот вклад превысит общую цель. Укажи меньшее количество.");
       tx.update(taskRef,{total:increment(amount)});
       tx.set(responseRef,{uid:user.uid,amount,createdAt:serverTimestamp()});
     });
     await loadTasks();
-  }catch(e){
-    if(button)button.disabled=false;
-    alert(friendlyError(e));
-    await loadTasks();
-  }
+  }catch(e){alert(friendlyError(e))}
 }
 async function loadAdminData(){
   if(currentProfile?.role!=="admin")return;
@@ -485,44 +449,7 @@ async function loadAdminData(){
     $("userList").innerHTML=users.docs.map(d=>{const u=d.data();return `<div class="item"><div class="row"><div><b>${safe(u.displayName||"Участник")}</b><div class="muted small">${safe(u.email||"")}</div></div><div><select data-rank="${d.id}">${["white","silver","gold","right_hand","left_hand","leader"].map(r=>`<option value="${r}" ${u.rank===r?"selected":""}>${rankName(r)}</option>`).join("")}</select><button data-save="${d.id}">Сохранить</button></div></div></div>`}).join("")||"Участников пока нет.";
     $("userList").querySelectorAll("[data-save]").forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.save;const rank=$("userList").querySelector(`[data-rank="${uid}"]`).value;try{await updateDoc(doc(db,"users",uid),{rank});status("adminStatus","Ранг обновлён.","ok");}catch(e){status("adminStatus",friendlyError(e),"error")}});
     const apps=await getDocs(query(collection(db,"applications"),orderBy("createdAt","desc")));
-    const pendingApps=apps.docs.filter(d=>{
-      const state=d.data().status||"pending";
-      return state==="pending";
-    });
-    $("applicationList").innerHTML=pendingApps.map(d=>{
-      const a=d.data();
-      return `<div class="item">
-        <div class="row"><b>${safe(a.name||"Без имени")}</b><span class="pill">Ожидает решения</span></div>
-        <p>${safe(a.message||"")}</p>
-        <span class="muted small">${safe(a.email||"")}</span>
-        <div class="actions">
-          <button class="primary" data-application-action="approved" data-application-id="${d.id}">Принять</button>
-          <button class="danger" data-application-action="rejected" data-application-id="${d.id}">Отклонить</button>
-        </div>
-      </div>`;
-    }).join("")||"Нет заявок, ожидающих решения.";
-
-    $("applicationList").querySelectorAll("[data-application-action]").forEach(btn=>{
-      btn.onclick=async()=>{
-        if(currentProfile?.role!=="admin"){status("adminStatus","Недостаточно прав.","error");return}
-        const applicationId=btn.dataset.applicationId;
-        const decision=btn.dataset.applicationAction;
-        const label=decision==="approved"?"принята":"отклонена";
-        btn.disabled=true;
-        try{
-          await updateDoc(doc(db,"applications",applicationId),{
-            status:decision,
-            reviewedAt:serverTimestamp(),
-            reviewedBy:auth.currentUser.uid
-          });
-          status("adminStatus",`Заявка ${label}.`,"ok");
-          await loadAdminData();
-        }catch(e){
-          btn.disabled=false;
-          status("adminStatus","Не удалось изменить статус заявки: "+friendlyError(e),"error");
-        }
-      };
-    });
+    $("applicationList").innerHTML=apps.docs.map(d=>{const a=d.data();return `<div class="item"><b>${safe(a.name||"Без имени")}</b><p>${safe(a.message||"")}</p><span class="muted small">${safe(a.email||"")}</span></div>`}).join("")||"Новых заявок нет.";
   }catch(e){$("userList").textContent="Ошибка загрузки: "+friendlyError(e)}
 }
 </script>
