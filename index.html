@@ -11,7 +11,7 @@
 header{position:sticky;top:0;z-index:5;background:#090909eF;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
 .nav{max-width:1120px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{font-weight:800;letter-spacing:2px;color:var(--gold2)}.brand small{display:block;font-size:10px;letter-spacing:4px;color:var(--muted);margin-top:4px}
-nav{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 15px;border-radius:8px;cursor:pointer;font-weight:700;text-decoration:none}
+nav{display:flex;gap:8px;flex-wrap:wrap}.profile-menu{position:relative;display:none}.profile-menu.visible{display:block}.rank-trigger{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:23px;background:#15130e;border:1px solid var(--gold)}.rank-trigger.white{border-color:#ddd;color:#eee}.rank-trigger.silver{border-color:#aaa;color:#ccc}.rank-trigger.gold,.rank-trigger.leader,.rank-trigger.right_hand,.rank-trigger.left_hand{border-color:var(--gold2);color:var(--gold2)}.profile-pop{position:absolute;right:0;top:56px;width:min(300px,calc(100vw - 40px));padding:17px;background:#111;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 35px #000b;z-index:20}.profile-pop p{margin:7px 0;color:var(--muted);font-size:13px}.profile-pop strong{color:var(--gold2)}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 15px;border-radius:8px;cursor:pointer;font-weight:700;text-decoration:none}
 button:hover,.btn:hover{border-color:var(--gold);color:var(--gold2)}button.primary,.btn.primary{background:linear-gradient(135deg,#b88d34,#e2c16d);color:#100d07;border:0}
 button.danger{border-color:#633333;color:#ffb4b4}.hidden{display:none!important}
 main{max-width:1120px;margin:auto;padding:34px 20px 70px}
@@ -38,7 +38,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-he
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;color:#777;font-size:12px;letter-spacing:1px}
 .small{font-size:12px}.gold{color:var(--gold2)}
-@media(max-width:760px){.hero{grid-template-columns:1fr;text-align:center}.lead{margin:auto}.grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}main{padding-top:20px}}
+@media(max-width:760px){.profile-menu{position:absolute;right:20px;top:14px}.nav{padding-right:76px}.profile-pop{right:0}.hero{grid-template-columns:1fr;text-align:center}.lead{margin:auto}.grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}main{padding-top:20px}}
 </style>
 </head>
 <body>
@@ -46,19 +46,20 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
   <div class="brand">FAMIGLIA MAXIMOV<small>DISCIPLINE · RESPECT · UNITY</small></div>
   <nav>
     <button onclick="showSection('home')">Главная</button>
-    <button onclick="showSection('auth')">Вход</button>
+    <button id="authNav" onclick="showSection('auth')">Вход</button>
     <button onclick="showSection('account')">Кабинет</button>
     <button onclick="showSection('meetings')">Собрания</button>
     <button onclick="showSection('tasks')">Задания</button>
     <button id="adminNav" class="hidden" onclick="showSection('admin')">Управление</button>
   </nav>
+  <div id="profileMenu" class="profile-menu"><button id="rankTrigger" class="rank-trigger white" aria-label="Профиль участника" title="Профиль">🎭</button><div id="profilePop" class="profile-pop hidden"></div></div>
 </div></header>
 <main>
 <section id="home" class="page">
   <div class="hero">
     <div><div class="eyebrow">ЗАКРЫТОЕ СООБЩЕСТВО</div><h1>FAMIGLIA<br><span>MAXIMOV</span></h1>
     <p class="lead">Сообщество, основанное на уважении, ответственности и взаимной поддержке. Здесь важны доверие, честность и вклад каждого участника.</p>
-    <div class="actions"><button class="primary" onclick="showSection('auth')">Войти / зарегистрироваться</button><button onclick="showSection('meetings')">Объявления</button></div></div>
+    <div class="actions" id="homeActions"><button class="primary" onclick="showSection('auth')">Войти / зарегистрироваться</button><button onclick="showSection('meetings')">Объявления</button></div></div>
     <div class="emblem" aria-label="Логотип MX"><div class="mask"><span>M</span><span>X</span></div></div>
   </div>
   <div class="grid">
@@ -124,7 +125,8 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
     <h3 class="gold">Создать объявление</h3>
     <div class="field"><label>Заголовок</label><input id="meetingTitle" placeholder="Например: Общее собрание"></div>
     <div class="form-grid">
-      <div class="field"><label>Дата и время</label><input id="meetingDate" type="datetime-local"></div>
+      <div class="field"><label>Дата и время начала</label><input id="meetingDate" type="datetime-local"></div>
+      <div class="field"><label>Дата и время завершения</label><input id="meetingEndDate" type="datetime-local"></div>
       <div class="field"><label>Кому доступно</label><select id="meetingAccess"><option value="all">Всем участникам</option><option value="gold">Только золотым маскам</option><option value="silver">Золотым и серебряным маскам</option></select></div>
     </div>
     <div class="field"><label>Место и подробности</label><textarea id="meetingBody" placeholder="Укажи место, время и важную информацию"></textarea></div>
@@ -157,7 +159,7 @@ footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;colo
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, fetchSignInMethodsForEmail, applyActionCode } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, updateDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc, runTransaction, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDY7leepjVgVCgVpjwnZC81N3flvBvCTUg",
@@ -264,11 +266,74 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.ref
   }
 })();
 function friendlyError(e){const m=e?.code||"";const message=String(e?.message||"");if(/client is offline|unavailable|network.*(error|failed)|failed to get document/i.test(message))return "Нет соединения с базой данных Firebase. Проверь интернет и попробуй ещё раз.";return ({ "auth/email-already-in-use":"Эта почта уже зарегистрирована.","auth/invalid-email":"Некорректный адрес почты.","auth/weak-password":"Слишком простой пароль.","auth/invalid-credential":"Неверная почта или пароль.","auth/too-many-requests":"Слишком много попыток. Попробуй позже.","permission-denied":"Нет доступа. Проверь правила Firestore."})[m]||message||"Произошла ошибка.";}
+async function showApplicationState(uid){
+  try{
+    const mine = await getDocs(query(collection(db,"applications"),where("uid","==",uid)));
+    $("joinForm").classList.add("hidden");
+    if(mine.empty){
+      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку.";
+      $("joinForm").classList.remove("hidden");
+      return false;
+    }
+    const application = mine.docs[0].data();
+    const state = application.status || "pending";
+    const message = state==="approved"
+      ? "Твоя заявка принята администрацией."
+      : state==="rejected"
+        ? "Твоя заявка отклонена администрацией."
+        : "Заявка уже отправлена. Ожидай решения администрации.";
+    $("joinGate").textContent=message;
+    return true;
+  }catch(e){
+    $("joinGate").textContent="Не удалось проверить предыдущую заявку. Проверь соединение и попробуй обновить страницу.";
+    $("joinForm").classList.add("hidden");
+    return true;
+  }
+}
+
+function membershipDuration(createdAt){
+  let start=null;
+  if(createdAt?.toDate) start=createdAt.toDate();
+  else if(createdAt) start=new Date(createdAt);
+  if(!start || Number.isNaN(start.getTime())) return "Дата регистрации не найдена";
+  const now=new Date();
+  if(start>now) return "менее одного дня";
+  let years=now.getFullYear()-start.getFullYear();
+  let months=now.getMonth()-start.getMonth();
+  let days=now.getDate()-start.getDate();
+  if(days<0){months--;days+=new Date(now.getFullYear(),now.getMonth(),0).getDate();}
+  if(months<0){years--;months+=12;}
+  const parts=[];
+  if(years) parts.push(years+" "+(years===1?"год":years<5?"года":"лет"));
+  if(months) parts.push(months+" "+(months===1?"месяц":months<5?"месяца":"месяцев"));
+  if(!years && days) parts.push(days+" дн.");
+  return parts.join(" ") || "меньше дня";
+}
+function updateProfileMenu(user){
+  const menu=$("profileMenu"),trigger=$("rankTrigger"),pop=$("profilePop");
+  if(!user || !currentProfile){menu?.classList.remove("visible");return;}
+  const rank=currentProfile.rank||"white";
+  trigger.className="rank-trigger "+rank;
+  trigger.textContent=rank==="white"?"🎭":rank==="silver"?"🎭":"🎭";
+  trigger.title=rankName(rank);
+  const created=currentProfile.createdAt;
+  const createdDate=created?.toDate?created.toDate():created?new Date(created):null;
+  const createdText=createdDate&&!Number.isNaN(createdDate.getTime())?createdDate.toLocaleDateString("ru-RU"):"Не указана";
+  pop.innerHTML=`<strong>${safe(currentProfile.displayName||"Участник")}</strong><p>${safe(user.email||"")}</p><p>Ранг: <strong>${safe(rankName(rank))}</strong></p><p>С нами: <strong>${safe(membershipDuration(created))}</strong></p><p>В сообществе с: ${safe(createdText)}</p><button id="profileLogout" class="danger" style="width:100%;margin-top:8px">Выйти из аккаунта</button>`;
+  $("profileLogout").onclick=async()=>{try{await signOut(auth);pop.classList.add("hidden");showSection("home");}catch(e){alert(friendlyError(e));}};
+  menu.classList.add("visible");
+}
+$("rankTrigger")?.addEventListener("click",()=>$("profilePop").classList.toggle("hidden"));
+document.addEventListener("click",e=>{const menu=$("profileMenu");if(menu&&!menu.contains(e.target))$("profilePop")?.classList.add("hidden");});
+
 onAuthStateChanged(auth,async user=>{
   if(user && new URLSearchParams(window.location.search).get("verified")==="1"){try{await user.reload()}catch(e){}}
   currentProfile=null;
   $("adminNav").classList.add("hidden");
+  if($("authNav")) $("authNav").classList.toggle("hidden",!!user);
+  if($("homeActions")) $("homeActions").classList.toggle("hidden",!!user);
   if(!user){
+    updateProfileMenu(null);
     $("accountContent").textContent="Войди в аккаунт, чтобы увидеть кабинет.";
     $("joinGate").innerHTML='Чтобы подать заявку, <b>зарегистрируйся или войди</b>. <button onclick="showSection(\'auth\')">Перейти к регистрации</button>';
     $("joinForm").classList.add("hidden");
@@ -282,10 +347,10 @@ onAuthStateChanged(auth,async user=>{
     }
     currentProfile=snap.data();
     if(user.email?.toLowerCase()===ADMIN_EMAIL) currentProfile.role="admin";
+    updateProfileMenu(user);
     if(user.emailVerified){
-      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку.";
-      $("joinForm").classList.remove("hidden");
       $("applicationName").value=currentProfile.displayName||"";
+      await showApplicationState(user.uid);
     } else {
       $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
       $("joinForm").classList.add("hidden");
@@ -301,10 +366,11 @@ onAuthStateChanged(auth,async user=>{
       rank:"white",
       role:user.email?.toLowerCase()===ADMIN_EMAIL?"admin":"member"
     };
+    updateProfileMenu(user);
     if(user.emailVerified){
-      $("joinGate").textContent="Аккаунт подтверждён. Можно отправить заявку, когда соединение с базой восстановится.";
-      $("joinForm").classList.remove("hidden");
       $("applicationName").value=currentProfile.displayName;
+      $("joinGate").textContent="Нет соединения с базой данных. Заявку пока проверить нельзя.";
+      $("joinForm").classList.add("hidden");
     }else{
       $("joinGate").innerHTML='Сначала подтверди электронную почту. <button onclick="showSection(\'account\')">Открыть кабинет</button>';
       $("joinForm").classList.add("hidden");
@@ -317,6 +383,14 @@ onAuthStateChanged(auth,async user=>{
 window.addEventListener("online",()=>{
   if(auth.currentUser) location.reload();
 });
+function canManageMeetings(){
+  return currentProfile?.role==="admin" || currentProfile?.role==="organizer";
+}
+function formatMeetingDate(value){
+  if(!value) return "Не указано";
+  const d=new Date(value);
+  return Number.isNaN(d.getTime()) ? "Не указано" : d.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});
+}
 async function loadMeetings(){
   const box=$("meetingList");if(!auth.currentUser){box.textContent="Сначала войди в аккаунт.";return}
   await auth.currentUser.reload();
@@ -324,7 +398,24 @@ async function loadMeetings(){
   try{
     const snap=await getDocs(query(collection(db,"meetings"),orderBy("createdAt","desc")));
     const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>canSee(m.access,currentProfile?.rank));
-    box.innerHTML=items.length?items.map(m=>`<div class="item"><div class="row"><h3>${safe(m.title)}</h3><span class="pill">${m.access==="all"?"Все":m.access==="gold"?"Золотые":"Золотые и серебряные"}</span></div><p>${safe(m.body||"")}</p><p class="small gold">${safe(m.dateText||"Дата не указана")}</p></div>`).join(""):"Пока нет объявлений для твоего ранга.";
+    const manager=canManageMeetings();
+    box.innerHTML=items.length?items.map(m=>{
+      const start=m.startAt||null, end=m.endAt||null;
+      const ended=!!end && new Date(end).getTime()<=Date.now();
+      const duration=(start&&end)?Math.max(0,Math.round((new Date(end)-new Date(start))/60000)):null;
+      const durationText=duration===null?"Продолжительность не указана":duration>=60?`${Math.floor(duration/60)} ч ${duration%60} мин`:`${duration} мин`;
+      return `<div class="item">
+        <div class="row"><h3>${safe(m.title)}</h3><span class="pill">${m.access==="all"?"Все":m.access==="gold"?"Золотые":"Золотые и серебряные"}</span></div>
+        <p>${safe(m.body||"")}</p>
+        <p class="small gold">Начало: ${safe(start?formatMeetingDate(start):(m.dateText||"Не указано"))}</p>
+        ${end?`<p class="small">Продолжительность: ${durationText}</p>`:""}
+        ${ended?`<p class="small gold">✓ Завершено: ${safe(formatMeetingDate(end))}</p>`:end?`<p class="small">Завершение: ${safe(formatMeetingDate(end))}</p>`:""}
+        ${manager?`<div class="actions"><button class="danger" data-delete-meeting="${m.id}">Удалить</button></div>`:""}
+      </div>`;
+    }).join(""):"Пока нет объявлений для твоего ранга.";
+    box.querySelectorAll("[data-delete-meeting]").forEach(btn=>{
+      btn.onclick=()=>deleteMeeting(btn.dataset.deleteMeeting);
+    });
   }catch(e){box.textContent="Не удалось загрузить объявления: "+friendlyError(e)}
 }
 $("submitApplicationBtn").onclick=async()=>{
@@ -335,17 +426,44 @@ $("submitApplicationBtn").onclick=async()=>{
   const name=$("applicationName").value.trim(),message=$("applicationMessage").value.trim();
   if(!name||!message){status("applicationStatus","Заполни имя и кратко расскажи о себе.","error");return}
   try{
-    await addDoc(collection(db,"applications"),{uid:user.uid,name,email:user.email,message,createdAt:serverTimestamp()});
+    await addDoc(collection(db,"applications"),{uid:user.uid,name,email:user.email,message,status:"pending",createdAt:serverTimestamp()});
     $("applicationMessage").value="";
-    status("applicationStatus","Заявка отправлена. Администрация сможет её рассмотреть.","ok");
+    $("joinForm").classList.add("hidden");
+    $("joinGate").textContent="Заявка уже отправлена. Ожидай решения администрации.";
+    status("applicationStatus","Заявка успешно отправлена.","ok");
   }catch(e){status("applicationStatus",friendlyError(e),"error")}
 };
+async function deleteMeeting(meetingId){
+  if(!canManageMeetings()){alert("Недостаточно прав для удаления.");return}
+  if(!confirm("Удалить это объявление или собрание? Действие нельзя отменить."))return;
+  try{
+    await deleteDoc(doc(db,"meetings",meetingId));
+    await loadMeetings();
+  }catch(e){alert("Не удалось удалить: "+friendlyError(e))}
+}
 $("createMeetingBtn").onclick=async()=>{
-  if(currentProfile?.role!=="admin"){status("adminStatus","Недостаточно прав.","error");return}
-  const title=$("meetingTitle").value.trim(),body=$("meetingBody").value.trim(),date=$("meetingDate").value,access=$("meetingAccess").value;
-  if(!title||!body){status("adminStatus","Заполни заголовок и подробности.","error");return}
-  try{await addDoc(collection(db,"meetings"),{title,body,dateText:date?new Date(date).toLocaleString("ru-RU"):"Дата не указана",access,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});$("meetingTitle").value="";$("meetingBody").value="";status("adminStatus","Объявление опубликовано.","ok")}
-  catch(e){status("adminStatus",friendlyError(e),"error")}
+  if(currentProfile?.role!=="admin"){status("adminStatus","Создавать собрания может только администратор.","error");return}
+  const title=$("meetingTitle").value.trim(),body=$("meetingBody").value.trim();
+  const date=$("meetingDate").value,endDate=$("meetingEndDate").value,access=$("meetingAccess").value;
+  if(!title||!body||!date||!endDate){status("adminStatus","Заполни название, подробности, начало и завершение.","error");return}
+  const startObj=new Date(date),endObj=new Date(endDate);
+  if(Number.isNaN(startObj.getTime())||Number.isNaN(endObj.getTime())||endObj<=startObj){
+    status("adminStatus","Время завершения должно быть позже времени начала.","error");return;
+  }
+  try{
+    await addDoc(collection(db,"meetings"),{
+      title,body,access,
+      startAt:startObj.toISOString(),
+      endAt:endObj.toISOString(),
+      dateText:startObj.toLocaleString("ru-RU"),
+      createdBy:auth.currentUser.uid,
+      createdAt:serverTimestamp()
+    });
+    $("meetingTitle").value="";$("meetingBody").value="";
+    $("meetingDate").value="";$("meetingEndDate").value="";
+    status("adminStatus","Собрание опубликовано.","ok");
+    await loadMeetings();
+  }catch(e){status("adminStatus",friendlyError(e),"error")}
 };
 $("taskType").onchange=()=>{
   const isCounter=$("taskType").value==="counter";
@@ -390,10 +508,22 @@ async function loadTasks(){
       let inner="";
       if(t.type==="counter"){
         const total=Number(t.total)||0,goal=Number(t.goal)||1;
+        const unit=safe(t.unit||"ед.");
         const pct=Math.min(100,Math.round(total/goal*100));
-        inner=`<div class="row"><b class="gold">${total} / ${goal} ${safe(t.unit||"")}</b><span class="muted small">Осталось: ${Math.max(0,goal-total)} ${safe(t.unit||"")}</span></div>
+        const completed=!!t.completed || total>=goal;
+        const completedAt=t.completedAt?.toDate ? t.completedAt.toDate() : (t.completedAt ? new Date(t.completedAt) : null);
+        const completedText=completedAt && !Number.isNaN(completedAt.getTime())
+          ? completedAt.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"})
+          : "время выполнения не записано";
+        const oldAmount=Number(myResponse?.amount)||0;
+        const contributionList=Array.isArray(myResponse?.contributions)?myResponse.contributions:[];
+        const myTotal=contributionList.reduce((sum,x)=>sum+(Number(x.amount)||0),oldAmount);
+        inner=completed
+          ? `<div class="gold" style="font-weight:700;font-size:1.1rem">✓ Выполнено</div><p class="muted small">Общая цель достигнута: ${total} / ${goal} ${unit}</p><p class="muted small">Выполнено: ${completedText}</p>`
+          : `<div class="row"><b class="gold">${total} / ${goal} ${unit}</b><span class="muted small">Осталось: ${Math.max(0,goal-total)} ${unit}</span></div>
           <div style="height:9px;background:#302a1d;border-radius:10px;overflow:hidden;margin:12px 0"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#a77d2c,#e4c574)"></div></div>
-          ${myResponse?`<p class="muted small">Твой вклад уже учтён: ${Number(myResponse.amount)||0} ${safe(t.unit||"")}</p>`:`<div class="row"><label style="margin:0">Сколько ты сделал(а)?</label><input style="max-width:110px" id="amount-${id}" type="number" min="1" max="${goal}" step="1" value="1" ${expired?"disabled":""}></div><button data-contribute="${id}" ${expired?"disabled":""}>Добавить вклад</button>`}`;
+          ${myTotal>0?`<p class="muted small">Твой общий вклад: ${myTotal} ${unit}</p>`:""}
+          ${expired?`<p class="muted small">Срок задания истёк.</p>`:`<div class="row"><label style="margin:0">Размер нового вклада</label><input style="max-width:110px" id="amount-${id}" type="number" min="1" max="${Math.max(0,goal-total)}" step="1" value="1"></div><button data-contribute="${id}">Добавить вклад</button>`}`;
       }else{
         inner=myResponse?`<p class="gold">Твой голос учтён: ${safe(t.options?.[myResponse.choice]||"")}</p>`:(t.options||[]).map((o,i)=>`<button class="poll-choice" data-poll="${id}" data-choice="${i}" ${expired?"disabled":""}>${safe(o)} · ${Number(t.voteCounts?.[i])||0} голосов</button>`).join(" ");
         if(myResponse) inner+=`<p class="muted small">Результаты: ${(t.options||[]).map((o,i)=>safe(o)+": "+(Number(t.voteCounts?.[i])||0)).join(" · ")}</p>`;
@@ -423,24 +553,43 @@ async function castVote(taskId,choice){
 }
 async function addContribution(taskId){
   const user=auth.currentUser;if(!user)return;
-  const amount=Number($("amount-"+taskId)?.value);
+  const input=$("amount-"+taskId);
+  const button=document.querySelector(`[data-contribute="${taskId}"]`);
+  const amount=Number(input?.value);
   if(!Number.isInteger(amount)||amount<1){alert("Введи целое число больше нуля.");return}
+  if(button)button.disabled=true;
   try{
     await runTransaction(db,async tx=>{
-      const taskRef=doc(db,"tasks",taskId),responseRef=doc(db,"tasks",taskId,"responses",user.uid);
+      const taskRef=doc(db,"tasks",taskId);
+      const responseRef=doc(db,"tasks",taskId,"responses",user.uid);
       const [taskSnap,responseSnap]=await Promise.all([tx.get(taskRef),tx.get(responseRef)]);
-      if(!taskSnap.exists()||responseSnap.exists())throw new Error("Твой вклад уже учтён или задание недоступно.");
+      if(!taskSnap.exists())throw new Error("Задание не найдено.");
       const t=taskSnap.data();
       if(t.type!=="counter"||!t.active)throw new Error("Это задание закрыто.");
+      if(t.completed || Number(t.total||0)>=Number(t.goal||0))throw new Error("Цель уже выполнена.");
       if(t.deadline&&new Date(t.deadline+"T23:59:59").getTime()<Date.now())throw new Error("Срок задания истёк.");
-      if(amount>t.goal)throw new Error("Вклад не может быть больше общей цели.");
+      const remaining=Math.max(0,Number(t.goal||0)-Number(t.total||0));
+      if(amount>remaining)throw new Error(`Можно внести не больше ${remaining} ${t.unit||""}.`);
       const next=(Number(t.total)||0)+amount;
-      if(next>t.goal)throw new Error("Этот вклад превысит общую цель. Укажи меньшее количество.");
-      tx.update(taskRef,{total:increment(amount)});
-      tx.set(responseRef,{uid:user.uid,amount,createdAt:serverTimestamp()});
+      const contribution={amount,at:new Date().toISOString()};
+      const responseData={
+        uid:user.uid,
+        contributions:arrayUnion(contribution),
+        lastAmount:amount,
+        lastContributionAt:serverTimestamp()
+      };
+      tx.update(taskRef,{
+        total:increment(amount),
+        ...(next>=Number(t.goal||0)?{completed:true,completedAt:serverTimestamp()}: {})
+      });
+      tx.set(responseRef,responseData,{merge:true});
     });
     await loadTasks();
-  }catch(e){alert(friendlyError(e))}
+  }catch(e){
+    if(button)button.disabled=false;
+    alert(friendlyError(e));
+    await loadTasks();
+  }
 }
 async function loadAdminData(){
   if(currentProfile?.role!=="admin")return;
@@ -449,7 +598,44 @@ async function loadAdminData(){
     $("userList").innerHTML=users.docs.map(d=>{const u=d.data();return `<div class="item"><div class="row"><div><b>${safe(u.displayName||"Участник")}</b><div class="muted small">${safe(u.email||"")}</div></div><div><select data-rank="${d.id}">${["white","silver","gold","right_hand","left_hand","leader"].map(r=>`<option value="${r}" ${u.rank===r?"selected":""}>${rankName(r)}</option>`).join("")}</select><button data-save="${d.id}">Сохранить</button></div></div></div>`}).join("")||"Участников пока нет.";
     $("userList").querySelectorAll("[data-save]").forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.save;const rank=$("userList").querySelector(`[data-rank="${uid}"]`).value;try{await updateDoc(doc(db,"users",uid),{rank});status("adminStatus","Ранг обновлён.","ok");}catch(e){status("adminStatus",friendlyError(e),"error")}});
     const apps=await getDocs(query(collection(db,"applications"),orderBy("createdAt","desc")));
-    $("applicationList").innerHTML=apps.docs.map(d=>{const a=d.data();return `<div class="item"><b>${safe(a.name||"Без имени")}</b><p>${safe(a.message||"")}</p><span class="muted small">${safe(a.email||"")}</span></div>`}).join("")||"Новых заявок нет.";
+    const pendingApps=apps.docs.filter(d=>{
+      const state=d.data().status||"pending";
+      return state==="pending";
+    });
+    $("applicationList").innerHTML=pendingApps.map(d=>{
+      const a=d.data();
+      return `<div class="item">
+        <div class="row"><b>${safe(a.name||"Без имени")}</b><span class="pill">Ожидает решения</span></div>
+        <p>${safe(a.message||"")}</p>
+        <span class="muted small">${safe(a.email||"")}</span>
+        <div class="actions">
+          <button class="primary" data-application-action="approved" data-application-id="${d.id}">Принять</button>
+          <button class="danger" data-application-action="rejected" data-application-id="${d.id}">Отклонить</button>
+        </div>
+      </div>`;
+    }).join("")||"Нет заявок, ожидающих решения.";
+
+    $("applicationList").querySelectorAll("[data-application-action]").forEach(btn=>{
+      btn.onclick=async()=>{
+        if(currentProfile?.role!=="admin"){status("adminStatus","Недостаточно прав.","error");return}
+        const applicationId=btn.dataset.applicationId;
+        const decision=btn.dataset.applicationAction;
+        const label=decision==="approved"?"принята":"отклонена";
+        btn.disabled=true;
+        try{
+          await updateDoc(doc(db,"applications",applicationId),{
+            status:decision,
+            reviewedAt:serverTimestamp(),
+            reviewedBy:auth.currentUser.uid
+          });
+          status("adminStatus",`Заявка ${label}.`,"ok");
+          await loadAdminData();
+        }catch(e){
+          btn.disabled=false;
+          status("adminStatus","Не удалось изменить статус заявки: "+friendlyError(e),"error");
+        }
+      };
+    });
   }catch(e){$("userList").textContent="Ошибка загрузки: "+friendlyError(e)}
 }
 </script>
